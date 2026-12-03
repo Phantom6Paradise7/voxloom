@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VoxLoom API, CLI &amp; Turkish Setup Reference</title>
+  <meta name="description" content="Complete reference for the VoxLoom CLI, OpenAI-compatible /v1/audio/speech server, TypeScript SDK, Turkish Piper ONNX setup, and MCP stdio tools." />
+  <link rel="canonical" href="https://musbabaff.github.io/voxloom/api.html" />
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="VoxLoom API, CLI &amp; Turkish Setup Reference" />
+  <meta property="og:description" content="CLI flags, OpenAI-compatible HTTP endpoints, Turkish Piper model configuration, streaming chunkers, and MCP stdio server schemas." />
+  <meta property="og:image" content="https://musbabaff.github.io/voxloom/og.png" />
+  <meta property="og:url" content="https://musbabaff.github.io/voxloom/api.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preload" as="font" type="font/woff2" href="./fonts/space-grotesk-600-latin.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="./fonts/dm-sans-400-latin.woff2" crossorigin />
+  <link rel="stylesheet" href="./fonts.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="scale-strip" aria-hidden="true"></div>
+    <div class="wrap header-inner">
+      <a class="brand" href="./">
+        <span class="brand-word"><span class="brand-dot" aria-hidden="true"></span>voxloom</span>
+        <span class="brand-ver">v0.1.0</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a class="nav-link nav-link--hide-sm" href="./#audition">Audition</a>
+        <a class="nav-link nav-link--hide-sm" href="./#pipeline">Pipeline</a>
+        <a class="nav-link nav-link--hide-sm" href="./#voices">Voices</a>
+        <a class="nav-link" href="./api.html" aria-current="page">API &amp; CLI</a>
+        <a class="nav-link nav-link--accent" href="https://github.com/musbabaff/voxloom" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
+    <nav class="mobile-subnav" aria-label="Reference sections">
+      <div class="wrap mobile-subnav-inner">
+        <a href="#endpoints">HTTP API</a>
+        <a href="#backends">Backends</a>
+        <a href="#commands">CLI &amp; MCP</a>
+        <a href="./">Desk</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap lost-grid">
+        <div class="hero-stack">
+          <div class="spec-tag">
+            <span>TECHNICAL REFERENCE</span>
+            <strong>CLI · HTTP API · TYPESCRIPT SDK · MCP</strong>
+          </div>
+          <h1>API &amp; Local Setup Reference</h1>
+          <p class="hero-lead">
+            Everything needed to run VoxLoom locally in Node 20+, serve OpenAI-compatible speech endpoints, configure native Turkish Piper models, or connect AI agents over MCP stdio.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn--primary" href="./">Back to Audition Desk</a>
+            <a class="btn" href="https://github.com/musbabaff/voxloom" target="_blank" rel="noopener noreferrer">View Source on GitHub</a>
+          </div>
+        </div>
+
+        <div class="monitor" aria-label="Local HTTP server response header telemetry specification">
+          <div class="monitor-top">
+            <strong>LOCAL SERVER SPEC · :8880</strong>
+            <div class="monitor-readouts">
+              <span>STATUS <strong>200 OK</strong></span>
+              <span>FORMAT <strong>audio/wav</strong></span>
+            </div>
+          </div>
+          <pre class="code-pre" style="padding:12px 14px;background:#0F1216;border:1px solid #2B313C;border-radius:2px;font-size:0.78rem;line-height:1.6"><code><span class="tok-k">POST</span> <span class="tok-f">/v1/audio/speech</span> HTTP/1.1
+<span class="tok-c"># Response mastering headers</span>
+<span class="tok-f">X-VoxLoom-Voice:</span> <span class="tok-s">tr_fahrettin</span>
+<span class="tok-f">X-VoxLoom-Lufs:</span>  <span class="tok-s">-16.0</span>
+<span class="tok-f">X-VoxLoom-Peak-Db:</span> <span class="tok-s">-1.0</span>
+<span class="tok-f">X-VoxLoom-Backend:</span> <span class="tok-s">piper</span></code></pre>
+          <div class="vu-track" aria-hidden="true">
+            <div class="vu-bar" style="width:68%"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="endpoints">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="section-num">01 / HTTP ENDPOINTS</span>
+            <h2>OpenAI-compatible local speech server.</h2>
+          </div>
+          <p>
+            Start with <code>npx voxloom serve --port 8880</code>. Every audio response returns real mastering telemetry headers alongside the WAV or PCM16 payload.
+          </p>
+        </div>
+
+        <div class="spec-table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Endpoint</th>
+                <th>Payload / Query</th>
+                <th>Behavior &amp; Telemetry</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Endpoint"><code>POST /v1/audio/speech</code></td>
+                <td data-label="Payload / Query"><code>{ model, input, voice, speed, response_format, lang, master, dialogue }</code></td>
+                <td data-label="Behavior &amp; Telemetry">Returns mastered <code>audio/wav</code> or <code>audio/pcm</code> plus headers <code>X-VoxLoom-Lufs</code>, <code>X-VoxLoom-Peak-Db</code>, <code>X-VoxLoom-Voice</code>, and <code>X-VoxLoom-Elapsed-Ms</code>.</td>
+              </tr>
+              <tr>
+                <td data-label="Endpoint"><code>GET /v1/voices</code></td>
+                <td data-label="Payload / Query"><code>?lang=tr&amp;backend=piper&amp;webgpu=true</code></td>
+                <td data-label="Behavior &amp; Telemetry">Lists matching open-weight voices (66 total) plus the <code>openaiAliases</code> map (alloy, nova, shimmer, onyx, echo, fable).</td>
+              </tr>
+              <tr>
+                <td data-label="Endpoint"><code>POST /v1/normalize</code></td>
+                <td data-label="Payload / Query"><code>{ input, lang }</code></td>
+                <td data-label="Behavior &amp; Telemetry">Runs offline spoken-text normalization and prosody chunking without loading neural model weights.</td>
+              </tr>
+              <tr>
+                <td data-label="Endpoint"><code>GET /health</code></td>
+                <td data-label="Payload / Query">None</td>
+                <td data-label="Behavior &amp; Telemetry">Returns service status, package version, and registered catalog count for container health checks.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="backends">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="section-num">02 / BACKEND SETUP</span>
+            <h2>Turkish Piper ONNX, Kokoro-82M, and local GPU servers.</h2>
+          </div>
+          <p>
+            VoxLoom separates spoken-text prosody and audio mastering from neural inference so you can pair any open-weight backend cleanly.
+          </p>
+        </div>
+
+        <div class="doc-grid">
+          <article class="doc-card">
+            <div class="doc-card-head">
+              <h3>Kokoro-82M (Node CPU, 54 voices)</h3>
+              <button type="button" class="btn btn--sm" data-copy-target="code-kokoro" aria-label="Copy Kokoro-82M setup commands">Copy</button>
+            </div>
+            <p>Install the optional Apache-2.0 ONNX runtime package once. Model weights download automatically on first call.</p>
+            <pre><code id="code-kokoro">npm install voxloom kokoro-js
+npx voxloom speak "Hello studio." --voice af_heart --out hello.wav</code></pre>
+          </article>
+
+          <article class="doc-card">
+            <div class="doc-card-head">
+              <h3>Native Turkish via Piper VITS ONNX</h3>
+              <button type="button" class="btn btn--sm" data-copy-target="code-piper" aria-label="Copy Turkish Piper setup commands">Copy</button>
+            </div>
+            <p>Download <code>tr_TR-fahrettin-medium.onnx</code> and its <code>.onnx.json</code> from rhasspy/piper-voices into <code>./models</code> and run:</p>
+            <pre><code id="code-piper">export VOXLOOM_PIPER_DIR=./models
+npx voxloom speak "Saat 14:30 için ₺250 hazır." --lang tr --out tr.wav</code></pre>
+          </article>
+
+          <article class="doc-card">
+            <div class="doc-card-head">
+              <h3>Local GPU Server (VoxCPM / Qwen3-TTS)</h3>
+              <button type="button" class="btn btn--sm" data-copy-target="code-gpu" aria-label="Copy local GPU server commands">Copy</button>
+            </div>
+            <p>Forward synthesis to any OpenAI-compatible local GPU server while keeping VoxLoom normalization and -16 LUFS mastering:</p>
+            <pre><code id="code-gpu">npx voxloom speak "Studio master check." \
+  --openai-url http://127.0.0.1:8000/v1 \
+  --out gpu-mastered.wav</code></pre>
+          </article>
+
+          <article class="doc-card">
+            <div class="doc-card-head">
+              <h3>LLM Token Streaming Chunker</h3>
+              <button type="button" class="btn btn--sm" data-copy-target="code-stream" aria-label="Copy LLM streaming chunker snippet">Copy</button>
+            </div>
+            <p>Feed incremental tokens directly from an LLM stream and synthesize each completed sentence without waiting for the full reply:</p>
+            <pre><code id="code-stream">import { createStreamingChunker } from "voxloom";
+const chunker = createStreamingChunker();
+for await (const token of llmStream) {
+  for (const chunk of chunker.push(token)) {
+    await enqueueSpeech(chunk.text);
+  }
+}</code></pre>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="commands">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="section-num">03 / CLI &amp; MCP TOOLS</span>
+            <h2>Commands and agent tool schemas.</h2>
+          </div>
+          <p>
+            Every core capability is available both from your shell and over newline-delimited JSON-RPC 2.0 via <code>voxloom mcp</code>.
+          </p>
+        </div>
+
+        <div class="spec-table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>CLI Command / MCP Tool</th>
+                <th>Purpose</th>
+                <th>Key Options</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="CLI / MCP"><code>voxloom speak</code> / <code>speak_text</code></td>
+                <td data-label="Purpose">Synthesize normalized, -16 LUFS mastered WAV speech.</td>
+                <td data-label="Key Options"><code>--voice</code>, <code>--lang</code>, <code>--speed</code>, <code>--out</code>, <code>--no-master</code></td>
+              </tr>
+              <tr>
+                <td data-label="CLI / MCP"><code>voxloom dialogue</code> / <code>synthesize_dialogue</code></td>
+                <td data-label="Purpose">Render multi-speaker <code>[Speaker]: ...</code> scripts with turn pauses.</td>
+                <td data-label="Key Options"><code>--voices Host=af_heart,Guest=am_michael</code></td>
+              </tr>
+              <tr>
+                <td data-label="CLI / MCP"><code>voxloom normalize</code> / <code>normalize_speech</code></td>
+                <td data-label="Purpose">Expand Turkish and English numbers, currencies, dates, and URLs offline.</td>
+                <td data-label="Key Options"><code>--lang tr|en|auto</code>, <code>--json</code></td>
+              </tr>
+              <tr>
+                <td data-label="CLI / MCP"><code>voxloom voices</code> / <code>list_voices</code></td>
+                <td data-label="Purpose">Inspect all 66 open-weight voices and WebGPU readiness.</td>
+                <td data-label="Key Options"><code>--lang</code>, <code>--backend kokoro|piper</code>, <code>--json</code></td>
+              </tr>
+              <tr>
+                <td data-label="CLI / MCP"><code>voxloom serve</code></td>
+                <td data-label="Purpose">Start the local OpenAI-compatible <code>/v1/audio/speech</code> HTTP server.</td>
+                <td data-label="Key Options"><code>--port 8880</code>, <code>--host 127.0.0.1</code>, <code>--openai-url</code></td>
+              </tr>
+              <tr>
+                <td data-label="CLI / MCP"><code>voxloom mcp</code></td>
+                <td data-label="Purpose">Run the Model Context Protocol JSON-RPC 2.0 stdio server for AI agents.</td>
+                <td data-label="Key Options"><code>--piper-dir</code>, <code>--openai-url</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div>
+          <a class="brand" href="./"><span class="brand-word"><span class="brand-dot" aria-hidden="true"></span>voxloom</span></a>
+          <p style="margin-top:8px;max-width:46ch;font-size:0.88rem">
+            MIT-licensed multilingual neural speech engine, spoken-text normalizer, and broadcast mastering DSP by Mustafa Babayev.
+          </p>
+        </div>
+        <div class="footer-links">
+          <a class="footer-link" href="./">Audition Desk</a>
+          <a class="footer-link" href="https://github.com/musbabaff/voxloom" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+          <a class="footer-link" href="https://www.npmjs.com/package/voxloom" target="_blank" rel="noopener noreferrer">npm Package</a>
+          <a class="footer-link" href="https://github.com/musbabaff/voxloom/issues" target="_blank" rel="noopener noreferrer">Issues &amp; Roadmap</a>
+        </div>
+      </div>
+      <p class="footer-note">
+        Upstream open-weight speech credits: Kokoro-82M ONNX (Apache-2.0 via hexgrad &amp; onnx-community) and Piper VITS voices (MIT via rhasspy/piper-voices). No proprietary voices or telemetry included.
+      </p>
+    </div>
+  </footer>
+
+  <script type="module" src="./transition.js"></script>
+</body>
+</html>

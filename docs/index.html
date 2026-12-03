@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VoxLoom: Studio-Realistic Open-Weight Multilingual TTS</title>
+  <meta name="description" content="Replace robotic browser TTS with open-weight multilingual neural speech, Turkish and English prosody normalization, -16 LUFS mastering, and a local OpenAI speech API." />
+  <link rel="canonical" href="https://musbabaff.github.io/voxloom/" />
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="VoxLoom: Studio-Realistic Open-Weight Multilingual TTS" />
+  <meta property="og:description" content="Open-weight multilingual neural TTS with Turkish and English spoken-text normalization, -16 LUFS broadcast mastering, CLI, MCP server, and drop-in OpenAI API." />
+  <meta property="og:image" content="https://musbabaff.github.io/voxloom/og.png" />
+  <meta property="og:url" content="https://musbabaff.github.io/voxloom/" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preload" as="font" type="font/woff2" href="./fonts/space-grotesk-600-latin.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="./fonts/dm-sans-400-latin.woff2" crossorigin />
+  <link rel="stylesheet" href="./fonts.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="scale-strip" aria-hidden="true"></div>
+    <div class="wrap header-inner">
+      <a class="brand" href="./">
+        <span class="brand-word"><span class="brand-dot" aria-hidden="true"></span>voxloom</span>
+        <span class="brand-ver">v0.1.0</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a class="nav-link nav-link--hide-sm" href="#audition">Audition</a>
+        <a class="nav-link nav-link--hide-sm" href="#pipeline">Pipeline</a>
+        <a class="nav-link nav-link--hide-sm" href="#voices">Voices</a>
+        <a class="nav-link" href="./api.html">API &amp; CLI</a>
+        <a class="nav-link nav-link--accent" href="https://github.com/musbabaff/voxloom" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
+    <nav class="mobile-subnav" aria-label="Section shortcuts">
+      <div class="wrap mobile-subnav-inner">
+        <a href="#audition">Audition</a>
+        <a href="#pipeline">Pipeline</a>
+        <a href="#voices">Voices</a>
+        <a href="#integrate">Install</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="audition">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <div class="spec-tag">
+            <span>MIT OPEN SOURCE</span>
+            <strong>0 PYTHON DEPS · 66 VOICES</strong>
+          </div>
+          <h1>Speech that stops sounding like a browser.</h1>
+          <p class="hero-lead">
+            VoxLoom replaces robotic browser and Google TTS voices with open-weight multilingual neural speech, Turkish and English spoken-text normalization, -16 LUFS broadcast mastering, and a local OpenAI-compatible speech server.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn--primary" href="#integrate">Install CLI &amp; SDK</a>
+            <a class="btn" href="./api.html">Read API Reference</a>
+          </div>
+          <div class="hero-metrics" aria-label="Engine specifications">
+            <div class="metric">
+              <span class="metric-val">-16.0 LUFS</span>
+              <span class="metric-label">ITU-R BS.1770 target</span>
+            </div>
+            <div class="metric">
+              <span class="metric-val">66 Voices</span>
+              <span class="metric-label">Turkish, English, global</span>
+            </div>
+            <div class="metric">
+              <span class="metric-val">0 Cloud Fees</span>
+              <span class="metric-label">Apache-2.0 &amp; MIT weights</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="desk" role="region" aria-label="A/B Broadcast Audition Desk">
+          <div class="desk-bar">
+            <span class="desk-bar-title">
+              <span class="led" id="desk-led" data-active="false" aria-hidden="true"></span>
+              A/B AUDITION DESK
+            </span>
+            <span class="mono">24 kHz · LOCAL DSP</span>
+          </div>
+
+          <div class="desk-presets" id="preset-bar" aria-label="Language presets">
+            <button type="button" class="chip" data-preset="tr" aria-pressed="false">TR · Türkçe</button>
+            <button type="button" class="chip" data-preset="en-us" aria-pressed="true">EN · US</button>
+            <button type="button" class="chip" data-preset="en-gb" aria-pressed="false">EN · UK</button>
+            <button type="button" class="chip" data-preset="es" aria-pressed="false">ES</button>
+            <button type="button" class="chip" data-preset="fr" aria-pressed="false">FR</button>
+            <button type="button" class="chip" data-preset="ja" aria-pressed="false">JA</button>
+            <button type="button" class="chip" data-preset="dialogue" aria-pressed="false">Dialogue</button>
+          </div>
+
+          <div class="desk-body">
+            <div>
+              <div class="field-label">
+                <label for="script-input">RAW INPUT SCRIPT ([pause 350ms], [breath], CURRENCY, DATES)</label>
+                <span class="mono" id="readout-lang">EN</span>
+              </div>
+              <textarea class="script-input" id="script-input" rows="3">Release v2.4.1 shipped at 19:05 with $1,250.50 saved and 98.4% faster response. [pause 350ms] Notice how VoxLoom expands numbers, pauses cleanly, and masters speech to -16 LUFS.</textarea>
+            </div>
+
+            <div>
+              <div class="field-label">
+                <span>LIVE SPOKEN-TEXT NORMALIZER &amp; PROSODY CADENCE</span>
+                <span class="mono">DETERMINISTIC</span>
+              </div>
+              <div class="norm-box">
+                <div id="norm-output">Release version two point four point one shipped at seven oh five PM with one thousand two hundred fifty dollars and fifty cents saved and ninety-eight point four percent faster response. [pause 350ms] Notice how VoxLoom expands numbers, pauses cleanly, and masters speech to -16 LUFS.</div>
+                <div class="cadence-strip" id="cadence-strip">
+                  <span class="cadence-pill">chunk <strong>+280ms</strong></span>
+                  <span class="cadence-pill">pause <strong>+350ms</strong></span>
+                  <span class="cadence-pill">chunk <strong>+280ms</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="monitor">
+              <div class="monitor-top">
+                <strong>ACOUSTIC OUTPUT MONITOR</strong>
+                <div class="monitor-readouts">
+                  <span>LOUDNESS <strong id="readout-lufs">-16.0 LUFS</strong></span>
+                  <span>CEILING <strong id="readout-peak">-1.0 dBTP</strong></span>
+                  <span>RATE <strong id="readout-rate">24.0 kHz</strong></span>
+                </div>
+              </div>
+              <canvas id="scope" width="540" height="58" aria-label="Audio waveform oscilloscope"></canvas>
+              <div class="vu-track" aria-hidden="true">
+                <div class="vu-bar" id="vu-bar"></div>
+              </div>
+            </div>
+
+            <div class="desk-controls">
+              <div class="desk-select-row">
+                <label for="voice-select" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Select neural voice</label>
+                <select class="studio-select" id="voice-select" aria-label="Neural voice">
+                  <option value="af_heart">af_heart (en-US, WebGPU)</option>
+                </select>
+                <label class="speed-wrap">
+                  <span>RATE</span>
+                  <input id="speed-range" type="range" min="0.7" max="1.4" step="0.05" value="1.0" aria-label="Speaking rate" />
+                  <span id="speed-val">1.00x</span>
+                </label>
+              </div>
+              <div class="transport-row">
+                <button type="button" class="btn btn--sm" id="btn-play-a">Play A: Browser TTS</button>
+                <button type="button" class="btn btn--primary btn--sm" id="btn-play-b">Play B: VoxLoom Neural</button>
+                <button type="button" class="btn btn--sm" id="btn-download" disabled title="Synthesize Channel B first to unlock WAV export">Save WAV</button>
+              </div>
+            </div>
+
+            <div class="status-line">
+              <span id="desk-status">A plays raw browser speech; B runs local Apache-2.0 Kokoro-82M WebGPU/WASM mastered to -16 LUFS.</span>
+            </div>
+            <div class="status-line">
+              <code id="cli-preview">npx voxloom speak "Release v2.4.1 shipped at 19:05 with $1,250.50 saved and 98.4% faster response." --voice af_heart --lang en</code>
+              <button type="button" class="btn btn--sm" id="btn-copy-cli">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="pipeline">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="section-num">01 / SIGNAL ARCHITECTURE</span>
+            <h2>Four calibrated stages from raw text to broadcast WAV.</h2>
+          </div>
+          <p>
+            Most voice APIs fail before synthesis even begins: raw symbols, abrupt digital silence between sentences, and erratic gain. Scrub or step through the mastering bench below to inspect each stage.
+          </p>
+        </div>
+
+        <div class="bench-layout">
+          <div class="bench-mount iso" data-theme="light" id="bench-mount"></div>
+
+          <div class="stage-list" role="group" aria-label="Mastering pipeline stages">
+            <button type="button" class="stage-card" aria-pressed="false">
+              <div class="stage-card-head">
+                <span class="stage-card-title">01. Spoken-Text Normalizer</span>
+                <span class="stage-card-meta">0.4 ms · TR + EN</span>
+              </div>
+              <p class="stage-card-desc">
+                Strips Markdown and URLs, expands Turkish and English numbers, currencies (₺, $, €), dates, times, ordinals, and abbreviations while preserving [pause] and [breath] cues.
+              </p>
+            </button>
+
+            <button type="button" class="stage-card" aria-pressed="false">
+              <div class="stage-card-head">
+                <span class="stage-card-title">02. Open-Weight Neural Weave</span>
+                <span class="stage-card-meta">24 kHz ONNX</span>
+              </div>
+              <p class="stage-card-desc">
+                Routes English, Spanish, French, Italian, Portuguese, Japanese, Chinese, and Hindi to Kokoro-82M (with custom voice blending), and Turkish plus 35+ languages to Piper VITS or local OpenAI-compatible servers.
+              </p>
+            </button>
+
+            <button type="button" class="stage-card" aria-pressed="false">
+              <div class="stage-card-head">
+                <span class="stage-card-title">03. Breath &amp; Room-Tone Stitch</span>
+                <span class="stage-card-meta">-62 dBFS pink floor</span>
+              </div>
+              <p class="stage-card-desc">
+                Applies 8 ms Hann edge fades to prevent boundary clicks and bridges punctuation pauses with subtle studio room tone instead of harsh digital dead air.
+              </p>
+            </button>
+
+            <button type="button" class="stage-card" aria-pressed="true">
+              <div class="stage-card-head">
+                <span class="stage-card-title">04. Broadcast Vocal Master</span>
+                <span class="stage-card-meta">-16.0 LUFS · -1.0 dBTP</span>
+              </div>
+              <p class="stage-card-desc">
+                Runs pure-TypeScript DC removal, 75 Hz high-pass, gentle 2.8 kHz presence clarity, 7.2 kHz de-esser, ITU-R BS.1770 K-weighted loudness normalization, and a smooth soft-knee peak limiter.
+              </p>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="voices">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="section-num">02 / OPEN-WEIGHT VOICE CATALOG</span>
+            <h2>Native Turkish and 66 studio voices without vendor lock-in.</h2>
+          </div>
+          <p>
+            Voices marked WebGPU run directly inside this browser via Kokoro-82M Apache-2.0 weights. Native Turkish, German, and Arabic voices run locally on CPU via Piper VITS ONNX or any local OpenAI-compatible server.
+          </p>
+        </div>
+
+        <div class="filter-bar">
+          <div class="filter-chips" id="voice-filters" role="group" aria-label="Filter voices by region">
+            <button type="button" class="chip" data-vfilter="all" aria-pressed="true">Featured</button>
+            <button type="button" class="chip" data-vfilter="tr" aria-pressed="false">Turkish (TR)</button>
+            <button type="button" class="chip" data-vfilter="en" aria-pressed="false">English</button>
+            <button type="button" class="chip" data-vfilter="eu" aria-pressed="false">European</button>
+            <button type="button" class="chip" data-vfilter="asia" aria-pressed="false">Asian &amp; Arabic</button>
+            <button type="button" class="chip" data-vfilter="webgpu" aria-pressed="false">Browser WebGPU</button>
+          </div>
+          <span class="mono" style="font-size:0.76rem;color:var(--muted)">OPENAI ALIASES: alloy · nova · shimmer · onyx · echo</span>
+        </div>
+
+        <div class="voice-grid" id="voice-grid"></div>
+
+        <div class="voice-more-row">
+          <span class="mono" id="voice-count-label" style="font-size:0.78rem;color:var(--muted)">Showing 8 of 18 featured presets (66 voices in CLI)</span>
+          <button type="button" class="btn btn--sm" id="btn-toggle-voices">Show all 18 featured voices</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="integrate">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="section-num">03 / ONE-LINE DEVELOPER ADOPTION</span>
+            <h2>Drop into existing OpenAI SDKs, Node scripts, or MCP agents.</h2>
+          </div>
+          <p>
+            Install once with zero runtime npm dependencies. Keep your existing OpenAI client code by pointing <code>baseURL</code> at <code>voxloom serve</code>, or embed the TypeScript engine directly.
+          </p>
+        </div>
+
+        <div class="code-console">
+          <div class="code-tabs">
+            <div class="code-tab-group" role="tablist" aria-label="Integration examples">
+              <button type="button" class="code-tab" role="tab" data-code="cli" aria-selected="true">CLI</button>
+              <button type="button" class="code-tab" role="tab" data-code="openai" aria-selected="false">OpenAI Drop-In</button>
+              <button type="button" class="code-tab" role="tab" data-code="sdk" aria-selected="false">TypeScript SDK</button>
+              <button type="button" class="code-tab" role="tab" data-code="mcp" aria-selected="false">MCP Agent Server</button>
+            </div>
+            <button type="button" class="btn btn--console" id="btn-copy-code">Copy snippet</button>
+          </div>
+          <pre class="code-pre"><code id="code-output"></code></pre>
+        </div>
+
+        <div style="margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+          <p style="font-size:0.92rem">Need Turkish Piper model paths, streaming LLM chunkers, or full HTTP header specs?</p>
+          <a class="btn btn--dark" href="./api.html">Open Full API &amp; CLI Reference</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div>
+          <a class="brand" href="./"><span class="brand-word"><span class="brand-dot" aria-hidden="true"></span>voxloom</span></a>
+          <p style="margin-top:8px;max-width:46ch;font-size:0.88rem">
+            MIT-licensed multilingual neural speech engine, spoken-text normalizer, and broadcast mastering DSP by Mustafa Babayev.
+          </p>
+        </div>
+        <div class="footer-links">
+          <a class="footer-link" href="./api.html">API Reference</a>
+          <a class="footer-link" href="https://github.com/musbabaff/voxloom" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+          <a class="footer-link" href="https://www.npmjs.com/package/voxloom" target="_blank" rel="noopener noreferrer">npm Package</a>
+          <a class="footer-link" href="https://github.com/musbabaff/voxloom/issues" target="_blank" rel="noopener noreferrer">Issues &amp; Roadmap</a>
+        </div>
+      </div>
+      <p class="footer-note">
+        Upstream open-weight speech credits: Kokoro-82M ONNX (Apache-2.0 via hexgrad &amp; onnx-community) and Piper VITS voices (MIT via rhasspy/piper-voices). No proprietary voices or telemetry included.
+      </p>
+    </div>
+  </footer>
+
+  <script type="module" src="./transition.js"></script>
+  <script type="module" src="./studio.js"></script>
+</body>
+</html>

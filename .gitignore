@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.test-dist/
+.jury/
+.shots/
+*.wav
+*.log
+.DS_Store

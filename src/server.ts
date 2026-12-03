@@ -1,0 +1,295 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+import { chunkSpeechText } from "./chunker.js";
+import { VoxLoom } from "./engine.js";
+import { normalizeSpeechText } from "./normalizer.js";
+import type { AudioFormat, BackendId } from "./types.js";
+import { listVoices, OPENAI_VOICE_ALIASES, VOICE_CATALOG } from "./voices.js";
+
+export interface VoxLoomServerOptions {
+  readonly engine?: VoxLoom;
+  readonly host?: string;
+  readonly port?: number;
+  readonly maxBodyBytes?: number;
+}
+
+export interface RunningVoxLoomServer {
+  readonly server: Server;
+  readonly host: string;
+  readonly port: number;
+  readonly url: string;
+  close(): Promise<void>;
+}
+
+const MAX_DEFAULT_BODY_BYTES = 1024 * 1024; // 1 MiB
+
+function setCorsHeaders(res: ServerResponse): void {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.setHeader(
+    "Access-Control-Expose-Headers",
+    "X-VoxLoom-Voice, X-VoxLoom-Lang, X-VoxLoom-Backend, X-VoxLoom-Lufs, X-VoxLoom-Peak-Db, X-VoxLoom-Duration-Sec, X-VoxLoom-Elapsed-Ms",
+  );
+}
+
+function sendJson(res: ServerResponse, status: number, payload: unknown): void {
+  const body = JSON.stringify(payload);
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Content-Length", Buffer.byteLength(body));
+  res.end(body);
+}
+
+async function readJsonBody(req: IncomingMessage, maxBytes: number): Promise<Record<string, unknown>> {
+  const chunks: Buffer[] = [];
+  let total = 0;
+
+  for await (const chunk of req) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array);
+    total += buf.byteLength;
+    if (total > maxBytes) {
+      const err = new Error(`Request body exceeded limit of ${maxBytes} bytes.`);
+      (err as Error & { statusCode?: number }).statusCode = 413;
+      throw err;
+    }
+    chunks.push(buf);
+  }
+
+  const raw = Buffer.concat(chunks).toString("utf8").trim();
+  if (!raw) return {};
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    const err = new Error("Invalid JSON request body.");
+    (err as Error & { statusCode?: number }).statusCode = 400;
+    throw err;
+  }
+
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    const err = new Error("Request body must be a JSON object.");
+    (err as Error & { statusCode?: number }).statusCode = 400;
+    throw err;
+  }
+  return parsed as Record<string, unknown>;
+}
+
+const LOCAL_STUDIO_HTML = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>VoxLoom Local Speech Server</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; background: #ECEEF0; color: #111316; max-width: 720px; margin: 40px auto; padding: 0 20px; line-height: 1.5; }
+  h1 { font-size: 1.6rem; margin-bottom: 0.25rem; }
+  p { color: #4B525C; margin-top: 0; }
+  textarea, select, input, button { font: inherit; }
+  textarea { width: 100%; min-height: 110px; padding: 12px; border: 1px solid #C8CDD4; background: #fff; box-sizing: border-box; }
+  .row { display: flex; gap: 10px; margin: 12px 0; flex-wrap: wrap; }
+  select, input { padding: 8px 10px; border: 1px solid #C8CDD4; background: #fff; }
+  button { background: #111316; color: #ECEEF0; border: 0; padding: 9px 18px; cursor: pointer; }
+  button:hover { background: #C93B14; }
+  pre { background: #14171C; color: #ECEEF0; padding: 14px; overflow-x: auto; font-size: 0.85rem; }
+  audio { width: 100%; margin-top: 14px; }
+</style>
+</head>
+<body>
+  <h1>VoxLoom Local Speech Server</h1>
+  <p>OpenAI-compatible <code>POST /v1/audio/speech</code> · <code>GET /v1/voices</code> · <code>POST /v1/normalize</code></p>
+  <textarea id="txt">Merhaba! Saat 14:30 itibarıyla voxloom %100 yerel ve ₺0 maliyetle konuşuyor.</textarea>
+  <div class="row">
+    <select id="voice"><option value="auto">Auto (by language)</option></select>
+    <input id="speed" type="number" min="0.5" max="2.0" step="0.05" value="1.0" style="width:84px" />
+    <button id="norm">Normalize Only</button>
+    <button id="speak">Synthesize WAV</button>
+  </div>
+  <audio id="player" controls></audio>
+  <pre id="out">Ready.</pre>
+  <script>
+    fetch('/v1/voices').then(r => r.json()).then(d => {
+      const sel = document.getElementById('voice');
+      for (const v of d.voices) {
+        const opt = document.createElement('option');
+        opt.value = v.id;
+        opt.textContent = v.id + ' — ' + v.languageName + ' (' + v.backend + ')';
+        sel.appendChild(opt);
+      }
+    });
+    document.getElementById('norm').onclick = async () => {
+      const res = await fetch('/v1/normalize', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ input: document.getElementById('txt').value }) });
+      document.getElementById('out').textContent = JSON.stringify(await res.json(), null, 2);
+    };
+    document.getElementById('speak').onclick = async () => {
+      const out = document.getElementById('out');
+      out.textContent = 'Synthesizing...';
+      const res = await fetch('/v1/audio/speech', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ input: document.getElementById('txt').value, voice: document.getElementById('voice').value, speed: Number(document.getElementById('speed').value) || 1.0 })
+      });
+      if (!res.ok) { out.textContent = await res.text(); return; }
+      const blob = await res.blob();
+      document.getElementById('player').src = URL.createObjectURL(blob);
+      document.getElementById('player').play();
+      out.textContent = 'Voice: ' + res.headers.get('X-VoxLoom-Voice') + ' | Lang: ' + res.headers.get('X-VoxLoom-Lang') + ' | Output: ' + res.headers.get('X-VoxLoom-Lufs') + ' LUFS | Peak: ' + res.headers.get('X-VoxLoom-Peak-Db') + ' dB';
+    };
+  </script>
+</body>
+</html>`;
+
+/**
+ * Creates a Node HTTP server exposing an OpenAI-compatible `/v1/audio/speech`
+ * endpoint plus `/v1/voices`, `/v1/normalize`, `/health`, and a local studio UI.
+ */
+export function createVoxLoomServer(options: VoxLoomServerOptions = {}): Server {
+  const engine = options.engine ?? new VoxLoom();
+  const maxBodyBytes = options.maxBodyBytes ?? MAX_DEFAULT_BODY_BYTES;
+
+  return createServer((req, res) => {
+    void handleRequest(req, res, engine, maxBodyBytes);
+  });
+}
+
+async function handleRequest(
+  req: IncomingMessage,
+  res: ServerResponse,
+  engine: VoxLoom,
+  maxBodyBytes: number,
+): Promise<void> {
+  setCorsHeaders(res);
+
+  if (req.method === "OPTIONS") {
+    res.statusCode = 204;
+    res.end();
+    return;
+  }
+
+  const url = new URL(req.url ?? "/", "http://127.0.0.1");
+  const path = url.pathname;
+
+  try {
+    if (req.method === "GET" && path === "/") {
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.end(LOCAL_STUDIO_HTML);
+      return;
+    }
+
+    if (req.method === "GET" && path === "/health") {
+      sendJson(res, 200, {
+        status: "ok",
+        service: "voxloom",
+        version: "0.1.0",
+        voices: VOICE_CATALOG.length,
+      });
+      return;
+    }
+
+    if (req.method === "GET" && path === "/v1/voices") {
+      const lang = url.searchParams.get("lang") ?? undefined;
+      const backend = (url.searchParams.get("backend") ?? undefined) as BackendId | undefined;
+      const gender = (url.searchParams.get("gender") ?? undefined) as "female" | "male" | "neutral" | undefined;
+      const webgpuParam = url.searchParams.get("webgpu");
+      const browserWebGpu =
+        webgpuParam === "true" ? true : webgpuParam === "false" ? false : undefined;
+
+      const voices = listVoices({ lang, backend, gender, browserWebGpu });
+      sendJson(res, 200, {
+        count: voices.length,
+        voices,
+        openaiAliases: OPENAI_VOICE_ALIASES,
+      });
+      return;
+    }
+
+    if (req.method === "POST" && path === "/v1/normalize") {
+      const body = await readJsonBody(req, maxBodyBytes);
+      const input = typeof body["input"] === "string" ? body["input"] : typeof body["text"] === "string" ? body["text"] : "";
+      if (!input.trim()) {
+        sendJson(res, 400, { error: { message: "Field 'input' (non-empty string) is required." } });
+        return;
+      }
+      const lang = typeof body["lang"] === "string" ? body["lang"] : "auto";
+      const norm = normalizeSpeechText(input, { lang });
+      const chunks = chunkSpeechText(norm.normalized);
+      sendJson(res, 200, { ...norm, chunks });
+      return;
+    }
+
+    if (req.method === "POST" && path === "/v1/audio/speech") {
+      const body = await readJsonBody(req, maxBodyBytes);
+      const input = typeof body["input"] === "string" ? body["input"] : typeof body["text"] === "string" ? body["text"] : "";
+      if (!input.trim()) {
+        sendJson(res, 400, { error: { message: "Field 'input' (non-empty string) is required." } });
+        return;
+      }
+
+      const voice = typeof body["voice"] === "string" ? body["voice"] : undefined;
+      const lang = typeof body["lang"] === "string" ? body["lang"] : "auto";
+      const speed = typeof body["speed"] === "number" ? body["speed"] : undefined;
+      const rawFmt = typeof body["response_format"] === "string" ? body["response_format"].toLowerCase() : "wav";
+      const format: AudioFormat = rawFmt === "pcm" ? "pcm" : "wav";
+      const master = typeof body["master"] === "boolean" ? body["master"] : true;
+      const normalize = typeof body["normalize"] === "boolean" ? body["normalize"] : true;
+      const dialogue = body["dialogue"] === true;
+
+      const result = dialogue
+        ? await engine.dialogue(input, { lang, speed, format, master, normalize })
+        : await engine.speak({ text: input, voice, lang, speed, format, master, normalize });
+
+      res.statusCode = 200;
+      res.setHeader("Content-Type", format === "pcm" ? "audio/pcm" : "audio/wav");
+      res.setHeader("Content-Length", result.audio.byteLength);
+      res.setHeader("X-VoxLoom-Voice", result.voice);
+      res.setHeader("X-VoxLoom-Lang", result.lang);
+      res.setHeader("X-VoxLoom-Backend", result.backend);
+      res.setHeader("X-VoxLoom-Lufs", String(result.metrics.outputLufs));
+      res.setHeader("X-VoxLoom-Peak-Db", String(result.metrics.peakDb));
+      res.setHeader("X-VoxLoom-Duration-Sec", String(result.metrics.durationSec));
+      res.setHeader("X-VoxLoom-Elapsed-Ms", String(result.elapsedMs));
+      res.end(Buffer.from(result.audio));
+      return;
+    }
+
+    sendJson(res, 404, { error: { message: `Not found: ${req.method ?? "GET"} ${path}` } });
+  } catch (err) {
+    const status =
+      typeof err === "object" && err !== null && "statusCode" in err && typeof err.statusCode === "number"
+        ? err.statusCode
+        : 500;
+    const message = err instanceof Error ? err.message : String(err);
+    sendJson(res, status, { error: { message } });
+  }
+}
+
+export async function startVoxLoomServer(
+  options: VoxLoomServerOptions = {},
+): Promise<RunningVoxLoomServer> {
+  const host = options.host ?? "127.0.0.1";
+  const port = options.port ?? 8880;
+  const server = createVoxLoomServer(options);
+
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, host, () => {
+      server.removeListener("error", reject);
+      resolve();
+    });
+  });
+
+  const addr = server.address() as AddressInfo;
+  const boundPort = addr.port;
+  return {
+    server,
+    host,
+    port: boundPort,
+    url: `http://${host}:${boundPort}`,
+    close: () =>
+      new Promise<void>((resolve, reject) => {
+        server.close((err) => (err ? reject(err) : resolve()));
+      }),
+  };
+}

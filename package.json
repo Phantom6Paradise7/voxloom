@@ -1,0 +1,87 @@
+{
+  "name": "voxloom",
+  "version": "0.1.0",
+  "description": "Studio-realistic multilingual open-source TTS engine, human prosody normalizer, -16 LUFS vocal mastering DSP, OpenAI-compatible /v1/audio/speech API server, CLI, MCP server, and Browser WebGPU studio.",
+  "license": "MIT",
+  "author": "Mustafa Babayev <musbabaff@users.noreply.github.com>",
+  "homepage": "https://musbabaff.github.io/voxloom/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/musbabaff/voxloom.git"
+  },
+  "bugs": {
+    "url": "https://github.com/musbabaff/voxloom/issues"
+  },
+  "keywords": [
+    "tts",
+    "text-to-speech",
+    "voice",
+    "neural-tts",
+    "kokoro",
+    "piper",
+    "onnx",
+    "webgpu",
+    "turkish-tts",
+    "multilingual-tts",
+    "openai-tts",
+    "audio-mastering",
+    "lufs",
+    "prosody",
+    "mcp",
+    "ai-voice",
+    "speech-synthesis"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./normalizer": {
+      "types": "./dist/normalizer.d.ts",
+      "import": "./dist/normalizer.js"
+    },
+    "./dsp": {
+      "types": "./dist/dsp.d.ts",
+      "import": "./dist/dsp.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
+    }
+  },
+  "bin": {
+    "voxloom": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "clean": "node -e \"import('node:fs').then(fs=>{fs.rmSync('dist',{recursive:true,force:true});fs.rmSync('.test-dist',{recursive:true,force:true})})\"",
+    "build": "npm run clean && tsc -p tsconfig.json",
+    "build:figure": "node scripts/build-figure.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "test": "npm run build && tsc -p tsconfig.test.json --noEmit false --outDir .test-dist && node --test .test-dist/test/*.test.js",
+    "verify": "npm run typecheck && npm run test",
+    "prepublishOnly": "npm run verify"
+  },
+  "peerDependencies": {
+    "kokoro-js": ">=1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "kokoro-js": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
+  }
+}
