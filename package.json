@@ -68,7 +68,7 @@
     "build": "npm run clean && tsc -p tsconfig.json",
     "build:figure": "node scripts/build-figure.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.test.json",
-    "test": "npm run build && tsc -p tsconfig.test.json --noEmit false --outDir .test-dist && node --test .test-dist/test/*.test.js",
+    "test": "npm run build && tsc -p tsconfig.test.json --noEmit false --outDir .test-dist && node --test .test-dist/test",
     "verify": "npm run typecheck && npm run test",
     "prepublishOnly": "npm run verify"
   },
